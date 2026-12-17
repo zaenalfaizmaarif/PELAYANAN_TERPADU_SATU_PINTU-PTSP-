@@ -17,11 +17,75 @@
       "fullName": "H. Imanudin, S.H., M.H.",
       "roleTitle": "Koordinator Sekretariat / Penanggung Jawab PTSP",
       "accessLevel": "ketua_pelaksana",
-      "salt": "0cb2ef609c9db66e0b1a8ffd814b11a5",
-      "passwordHash": "eba1143e7be2a0afe890e0f0f57f5c3e052b7e6568ca29a2af954d52366fc45a71bcbd82583a14cae08fa6b98558bc2d554c8ed9b256929756e9dd858650f2ce"
+      "salt": "c515c70b8f2f270b37ddb655acd85a09",
+      "passwordHash": "1baf7ad42ebc29ffadee9b54a682b27374a2496a18ecef5d07f46c9985c0d0b505996154fbb1909ca9b7752fb6ef0352fcaf81dbea6281b4fc3074f638c96d3e"
     }
   ],
   "ptspRecords": [
+    {
+      "id": "PTSP-2026-011",
+      "createdAt": "2026-11-23T00:32:42.583Z",
+      "registrationNumber": "011/PTSP/686138/XI/2026",
+      "dayAndDate": "Senin, 23 November 2026",
+      "fullName": "Faiz",
+      "nikOrIdentity": "0909090900090",
+      "institution": "PSI",
+      "position": "",
+      "address": "Mekarjaya",
+      "phoneWhatsapp": "0080800888",
+      "email": "Zaenal@gmail.com",
+      "serviceTypes": [
+        "permohonan_data_dokumen"
+      ],
+      "serviceOtherText": "",
+      "purposeSummary": "hajaha",
+      "supportingDocTypes": [
+        "fotokopi_identitas",
+        "surat_permohonan_resmi",
+        "bukti_dokumentasi",
+        "dokumen_pendukung"
+      ],
+      "supportingDocOtherText": "",
+      "receivedDate": "23 November 2026",
+      "receivedTime": "07.32 WIB",
+      "ptspOfficerName": "Zaenal Faiz Maarif S.Kom",
+      "verificationChecks": [
+        "identitas_diperiksa",
+        "formulir_diisi"
+      ],
+      "verificationNotes": "",
+      "dispositionTargets": [
+        "ppid_bawaslu"
+      ],
+      "dispositionOtherText": "",
+      "dispositionNotes": "",
+      "dispositionReceiverName": "",
+      "initialStatus": "diterima",
+      "receiptRemarks": "",
+      "receiptDateText": "23 November 2026",
+      "handlingUnit": "PPID Bawaslu Kabupaten Subang",
+      "forwardedDate": "23 November 2026",
+      "personInCharge": "",
+      "completionDate": "",
+      "completionStatus": "menunggu_verifikasi",
+      "followUpResult": "",
+      "notesToApplicant": "",
+      "unitOfficerName": "",
+      "surveyDate": "23 November 2026",
+      "surveyScores": {
+        "q1_prosedur": 4,
+        "q2_persyaratan": 4,
+        "q3_kecepatan": 4,
+        "q4_kompetensi": 4,
+        "q5_sikap": 4,
+        "q6_kesesuaian": 4,
+        "q7_sarana": 4,
+        "q8_pengaduan": 4
+      },
+      "surveyFeedback": "",
+      "overallSatisfaction": "sangat_puas",
+      "applicantSignature": "data:image/png;base64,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"
+    },
     {
       "id": "PTSP-2026-010",
       "createdAt": "2026-11-12T06:54:26.373Z",

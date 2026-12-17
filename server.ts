@@ -44,7 +44,7 @@ interface StoreData {
 }
 
 const DATA_DIR = path.join(__dirname, '.data');
-const STORE_PATH = path.join(DATA_DIR, 'ptsp_store.json');
+const STORE_PATH = path.join(DATA_DIR, '');
 
 // Supabase Configuration (via REST API when SUPABASE_URL & SUPABASE_ANON_KEY are set in .env)
 const SUPABASE_URL = (
@@ -106,7 +106,7 @@ function createInitialOfficers(): StoredOfficerAccount[] {
       id: 'off-1',
       username: 'petugas',
       nipNik: '19910412 201902 2 004',
-      fullName: 'Rina Kartika, S.I.P.',
+      fullName: 'Zaenal Faiz Maarif S.Kom',
       roleTitle: 'Petugas Penerima Layanan PTSP Bawaslu Kabupaten Subang',
       accessLevel: 'petugas_penerima',
       salt: salt1,
