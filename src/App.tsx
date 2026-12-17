@@ -15,7 +15,16 @@ import {
 import { PtspWorkspace } from './components/PtspWorkspace';
 import { PtspOfficialSheets } from './components/PtspOfficialSheets';
 import { ApplicationTrackerCard } from './components/ApplicationTrackerCard';
+import { PtspQrBarcodePanel } from './components/PtspQrBarcodePanel';
 import { BAWASLU_LOGO_DATA_URI } from './assets/bawasluLogo';
+import {
+  verifyOfficerSession,
+  logoutOfficerSession,
+  fetchPtspRecordsCloud,
+  upsertPtspRecordCloud,
+  fetchPtspSurveysCloud,
+  upsertPtspSurveyCloud,
+} from './services/ptspCloudService';
 import {
   PtspRecord,
   PtspFormCode,
@@ -44,9 +53,10 @@ import {
   FileCheck,
   Activity,
   Loader2,
+  QrCode,
 } from 'lucide-react';
 
-type ActiveTab = 'form' | 'register' | 'officer' | 'template';
+type ActiveTab = 'form' | 'register' | 'officer' | 'template' | 'qr_barcode';
 
 const PTSP_STORAGE_KEY = 'bawaslu_subang_ptsp_records_v2';
 const PTSP_SURVEY_STORAGE_KEY = 'bawaslu_subang_ptsp_surveys_v1';
@@ -86,7 +96,15 @@ export default function App() {
   // Applicant section state ('formulir_1', 'formulir_5', or 'lacak_status')
   const [applicantSection, setApplicantSection] = useState<
     'formulir_1' | 'formulir_5' | 'lacak_status'
-  >('formulir_1');
+  >(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const layanan = (params.get('layanan') || '').toLowerCase();
+      if (layanan === 'survei' || layanan === 'skm') return 'formulir_5';
+      if (layanan === 'lacak' || layanan === 'status') return 'lacak_status';
+    }
+    return 'formulir_1';
+  });
   const applicantFormCode: PtspFormCode =
     applicantSection === 'formulir_5' ? 'formulir_5' : 'formulir_1';
 
@@ -113,20 +131,12 @@ export default function App() {
       setAuthenticatedOfficer(null);
       return;
     }
-    fetch('/api/auth/me', {
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) {
+    verifyOfficerSession(authToken)
+      .then((officer) => {
+        if (officer) {
+          setAuthenticatedOfficer(officer);
+        } else {
           throw new Error('Unauthorized');
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (data?.officer) {
-          setAuthenticatedOfficer(data.officer);
         }
       })
       .catch(() => {
@@ -140,25 +150,23 @@ export default function App() {
       });
   }, [authToken]);
 
-  // Real-time sync of records & surveys from server + cross-tab localStorage listener
+  // Real-time sync of records & surveys from server / Supabase Cloud + cross-tab localStorage listener
   useEffect(() => {
     const syncFromServer = () => {
-      fetch('/api/ptsp/records')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (Array.isArray(data?.records) && data.records.length > 0) {
-            setPtspRecords(data.records);
+      fetchPtspRecordsCloud()
+        .then((records) => {
+          if (Array.isArray(records) && records.length > 0) {
+            setPtspRecords(records);
           }
         })
         .catch(() => {
           // fallback to local state
         });
 
-      fetch('/api/ptsp/surveys')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (Array.isArray(data?.surveys) && data.surveys.length > 0) {
-            setPtspSurveys(data.surveys);
+      fetchPtspSurveysCloud()
+        .then((surveys) => {
+          if (Array.isArray(surveys) && surveys.length > 0) {
+            setPtspSurveys(surveys);
           }
         })
         .catch(() => {
@@ -229,24 +237,12 @@ export default function App() {
     if (isOfficerPortalView) {
       setSelectedOfficerRecordId(newRec.id);
     }
-    fetch('/api/ptsp/records', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newRec),
-    }).catch(() => {
-      // ignore network error
-    });
+    void upsertPtspRecordCloud(newRec);
   };
 
   const handleSaveNewSurvey = (newSurvey: PtspSurveyEntry) => {
     setPtspSurveys((prev) => [newSurvey, ...prev]);
-    fetch('/api/ptsp/surveys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newSurvey),
-    }).catch(() => {
-      // ignore network error
-    });
+    void upsertPtspSurveyCloud(newSurvey);
   };
 
   const updateDebounceRef = useRef<Record<string, number>>({});
@@ -264,13 +260,7 @@ export default function App() {
         window.clearTimeout(existingTimer);
       }
       updateDebounceRef.current[updatedRec.id] = window.setTimeout(() => {
-        fetch(`/api/ptsp/records/${encodeURIComponent(updatedRec.id)}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatedRec),
-        }).catch(() => {
-          // ignore network error
-        });
+        void upsertPtspRecordCloud(updatedRec);
       }, 300);
     }
   };
@@ -286,18 +276,7 @@ export default function App() {
   };
 
   const handleOfficerLogout = async () => {
-    if (authToken) {
-      try {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-          },
-        });
-      } catch {
-        // ignore network errors
-      }
-    }
+    await logoutOfficerSession(authToken);
     setAuthenticatedOfficer(null);
     setAuthToken('');
     setSelectedOfficerRecordId('');
@@ -944,6 +923,42 @@ export default function App() {
                       <Lock className="w-3 h-3 text-slate-300 shrink-0" />
                     )}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigateWithAnimation('QR Code / Barcode Pelayanan', () => {
+                        setActiveTab(
+                          authenticatedOfficer ? 'qr_barcode' : 'officer'
+                        );
+                        syncPortalUrl('officer');
+                      })
+                    }
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      Boolean(authenticatedOfficer) && activeTab === 'qr_barcode'
+                        ? 'bg-gradient-to-r from-[#7F1D1D] to-[#58111A] text-white shadow-xs'
+                        : !authenticatedOfficer
+                        ? 'text-slate-400 hover:bg-stone-50'
+                        : 'text-slate-700 hover:bg-red-50/60 hover:text-red-950'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <QrCode
+                        className={`w-4 h-4 shrink-0 ${
+                          Boolean(authenticatedOfficer) &&
+                          activeTab === 'qr_barcode'
+                            ? 'text-amber-300'
+                            : !authenticatedOfficer
+                            ? 'text-slate-400'
+                            : 'text-red-800/70'
+                        }`}
+                      />
+                      <span className="truncate">QR Code / Barcode PTSP</span>
+                    </span>
+                    {!authenticatedOfficer && (
+                      <Lock className="w-3 h-3 text-slate-300 shrink-0" />
+                    )}
+                  </button>
                 </div>
               </div>
             </div>
@@ -1439,6 +1454,13 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* TAB 5: QR CODE / BARCODE AKSES PELAYANAN PTSP (MEJA PETUGAS) */}
+          {activeTab === 'qr_barcode' && (
+            <div key="qr-barcode-tab">
+              <PtspQrBarcodePanel mode="officer" />
             </div>
           )}
         </main>

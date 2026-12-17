@@ -24,6 +24,10 @@ import { PtspOfficialSheets } from './PtspOfficialSheets';
 import { SignaturePad } from './SignaturePad';
 import { AuthenticatedOfficer } from './OfficerLoginGate';
 import {
+  sendPtspRegistrationEmails,
+  PtspEmailDispatchResult,
+} from '../services/ptspEmailService';
+import {
   Printer,
   CheckCircle2,
   Lock,
@@ -36,6 +40,7 @@ import {
   Copy,
   Check,
   FileText,
+  Mail,
   X,
 } from 'lucide-react';
 
@@ -119,6 +124,8 @@ export const PtspWorkspace: React.FC<PtspWorkspaceProps> = ({
   const [noticeText, setNoticeText] = useState<string | null>(null);
   const [lastSubmittedApplicantRecord, setLastSubmittedApplicantRecord] =
     useState<PtspRecord | null>(null);
+  const [emailDispatchResult, setEmailDispatchResult] =
+    useState<PtspEmailDispatchResult | null>(null);
   const [copiedReceiptNumber, setCopiedReceiptNumber] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savingMessage, setSavingMessage] = useState<string>(
@@ -343,6 +350,12 @@ export const PtspWorkspace: React.FC<PtspWorkspaceProps> = ({
           forwardedDate: submitDateOnly,
         };
         onSaveNewRecord(savedRec);
+        setEmailDispatchResult(null);
+        void sendPtspRegistrationEmails(savedRec).then((result) => {
+          if (result.applicantSent || result.adminSent) {
+            setEmailDispatchResult(result);
+          }
+        });
 
         if (workspaceRole === 'applicant') {
           setLastSubmittedApplicantRecord(savedRec);
@@ -390,7 +403,7 @@ export const PtspWorkspace: React.FC<PtspWorkspaceProps> = ({
       const officerFullName =
         currentRecord.ptspOfficerName.trim() ||
         authenticatedOfficer?.fullName ||
-        'Faiz Kartika, S.I.P.';
+        'Rina Kartika, S.I.P.';
 
       const recordToSave: PtspRecord = {
         ...currentRecord,
@@ -756,7 +769,10 @@ export const PtspWorkspace: React.FC<PtspWorkspaceProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setLastSubmittedApplicantRecord(null)}
+                onClick={() => {
+                  setLastSubmittedApplicantRecord(null);
+                  setEmailDispatchResult(null);
+                }}
                 className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
                 aria-label="Tutup bukti pendaftaran"
               >
@@ -785,6 +801,22 @@ export const PtspWorkspace: React.FC<PtspWorkspaceProps> = ({
                 </div>
               </div>
             </div>
+
+            {emailDispatchResult &&
+              (emailDispatchResult.applicantSent ||
+                emailDispatchResult.adminSent) && (
+                <div className="flex items-start gap-2 text-xs text-emerald-900 bg-emerald-50/90 border border-emerald-200 rounded-lg px-3.5 py-2.5">
+                  <Mail className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <span>
+                    {emailDispatchResult.applicantSent &&
+                    emailDispatchResult.adminSent
+                      ? `Bukti pendaftaran telah dikirim ke ${emailDispatchResult.applicantEmail} dan notifikasi berkas masuk telah diteruskan ke email PTSP Bawaslu Subang.`
+                      : emailDispatchResult.applicantSent
+                      ? `Bukti pendaftaran telah dikirim ke alamat email ${emailDispatchResult.applicantEmail}.`
+                      : 'Notifikasi berkas pendaftaran masuk telah diteruskan ke email PTSP Bawaslu Subang.'}
+                  </span>
+                </div>
+              )}
 
             <div className="flex flex-wrap items-center justify-end gap-2.5">
               <button
